@@ -104,6 +104,25 @@ export default function CompletedExamDetail() {
     [preguntas]
   );
 
+  const previewStats = useMemo(() => {
+    if (!modoCorreccion) return null;
+    const puntosMultiple = preguntas
+      .filter((q) => q.tipoPregunta !== "desarrollo")
+      .reduce((acc, q) => {
+        if (typeof q.puntosObtenidos === "number") return acc + q.puntosObtenidos;
+        if (q.acertada && typeof q.puntos === "number") return acc + q.puntos;
+        return acc;
+      }, 0);
+    const puntosDesarrollo = Object.values(correcciones).reduce(
+      (acc, d) => acc + (d.puntos ?? 0),
+      0
+    );
+    const puntosObtenidos = roundPuntos(puntosMultiple + puntosDesarrollo);
+    const porcentajeAciertos = computePorcentajeFromPuntos(puntosObtenidos);
+    const nota = computeNotaFromPorcentaje(porcentajeAciertos);
+    return { puntosObtenidos, porcentajeAciertos, nota };
+  }, [modoCorreccion, preguntas, correcciones]);
+
   useEffect(() => {
     if (!id) return;
 
@@ -543,17 +562,25 @@ export default function CompletedExamDetail() {
       </InfoList>
       <StatGrid
         stats={[
-          { label: "Nota", value: typeof meta.nota === "number" ? meta.nota : "—" },
+          {
+            label: "Nota",
+            value: previewStats ? previewStats.nota : typeof meta.nota === "number" ? meta.nota : "—",
+          },
           {
             label: "Puntos",
-            value:
-              typeof meta.puntosObtenidos === "number"
+            value: previewStats
+              ? `${previewStats.puntosObtenidos}/${PUNTOS_TOTAL_EXAMEN}`
+              : typeof meta.puntosObtenidos === "number"
                 ? `${meta.puntosObtenidos}/${PUNTOS_TOTAL_EXAMEN}`
                 : "—",
           },
           {
             label: "Aciertos",
-            value: typeof meta.porcentajeAciertos === "number" ? `${meta.porcentajeAciertos}%` : "—",
+            value: previewStats
+              ? `${previewStats.porcentajeAciertos}%`
+              : typeof meta.porcentajeAciertos === "number"
+                ? `${meta.porcentajeAciertos}%`
+                : "—",
           },
         ]}
       />
